@@ -75,6 +75,11 @@ fun App() {
 
     LaunchedEffect(treeUri) { refresh() }
 
+    var tab by remember { mutableStateOf(0) }
+    val photos = files.filter { it.type?.startsWith("image/") == true }
+    val videos = files.filter { it.type?.startsWith("video/") == true }
+    val shown = if (tab == 0) photos else videos
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -86,26 +91,38 @@ fun App() {
             )
         }
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            if (treeUri == null) {
-                Column(
-                    Modifier.align(Alignment.Center).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("Tap below, then press \"Use this folder\" and Allow. Open WhatsApp and view some statuses first.")
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { picker.launch(Uri.parse(STATUS_DOC)) }) { Text("Select .Statuses folder") }
+        Column(Modifier.padding(pad).fillMaxSize()) {
+            if (treeUri != null) {
+                TabRow(selectedTabIndex = tab) {
+                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Photos (${photos.size})") })
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Videos (${videos.size})") })
                 }
-            } else if (files.isEmpty()) {
-                Text("No statuses found. View some in WhatsApp, then Refresh.", Modifier.align(Alignment.Center).padding(24.dp))
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(files, key = { it.uri.toString() }) { f -> Tile(f) }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (treeUri == null) {
+                    Column(
+                        Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("Tap below, then press \"Use this folder\" and Allow. Open WhatsApp and view some statuses first.")
+                        Spacer(Modifier.height(16.dp))
+                        Button(onClick = { picker.launch(Uri.parse(STATUS_DOC)) }) { Text("Select .Statuses folder") }
+                    }
+                } else if (shown.isEmpty()) {
+                    Text(
+                        if (tab == 0) "No photos found. View some statuses in WhatsApp, then Refresh."
+                        else "No videos found. View some statuses in WhatsApp, then Refresh.",
+                        Modifier.align(Alignment.Center).padding(24.dp)
+                    )
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(shown, key = { it.uri.toString() }) { f -> Tile(f) }
+                    }
                 }
             }
         }

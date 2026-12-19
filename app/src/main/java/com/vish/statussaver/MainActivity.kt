@@ -20,6 +20,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
@@ -83,10 +85,10 @@ fun App() {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
-    var tab by remember { mutableStateOf(0) }
+    val pagerState = rememberPagerState(pageCount = { 2 })
+    val tab = pagerState.currentPage
     val photos = files.filter { it.type?.startsWith("image/") == true }
     val videos = files.filter { it.type?.startsWith("video/") == true }
-    val shown = if (tab == 0) photos else videos
 
     Scaffold(
         topBar = {
@@ -102,8 +104,10 @@ fun App() {
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (treeUri != null) {
                 TabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Photos (${photos.size})") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Videos (${videos.size})") })
+                    Tab(selected = tab == 0, onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
+                        text = { Text("Photos (${photos.size})") })
+                    Tab(selected = tab == 1, onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
+                        text = { Text("Videos (${videos.size})") })
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -116,20 +120,27 @@ fun App() {
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = { picker.launch(Uri.parse(STATUS_DOC)) }) { Text("Select .Statuses folder") }
                     }
-                } else if (shown.isEmpty()) {
-                    Text(
-                        if (tab == 0) "No photos found. View some statuses in WhatsApp, then Refresh."
-                        else "No videos found. View some statuses in WhatsApp, then Refresh.",
-                        Modifier.align(Alignment.Center).padding(24.dp)
-                    )
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(shown, key = { it.uri.toString() }) { f -> Tile(f) }
+                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                        val list = if (page == 0) photos else videos
+                        Box(Modifier.fillMaxSize()) {
+                            if (list.isEmpty()) {
+                                Text(
+                                    if (page == 0) "No photos found. View some statuses in WhatsApp, then Refresh."
+                                    else "No videos found. View some statuses in WhatsApp, then Refresh.",
+                                    Modifier.align(Alignment.Center).padding(24.dp)
+                                )
+                            } else {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(2),
+                                    contentPadding = PaddingValues(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(list, key = { it.uri.toString() }) { f -> Tile(f) }
+                                }
+                            }
+                        }
                     }
                 }
             }

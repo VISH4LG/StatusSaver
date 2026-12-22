@@ -44,7 +44,9 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { App() } }
+        val shared = if (intent.action == Intent.ACTION_SEND)
+            intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        setContent { MaterialTheme { App(shared) } }
     }
 }
 
@@ -53,7 +55,9 @@ private const val STATUS_DOC =
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun App() {
+fun App(shared: String? = null) {
+    var showReels by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(shared != null) }
+    if (showReels) ReelDialog(shared.orEmpty()) { showReels = false }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { ctx.getSharedPreferences("p", Context.MODE_PRIVATE) }
@@ -96,6 +100,7 @@ fun App() {
             TopAppBar(
                 title = { Text("Status Saver") },
                 actions = {
+                    TextButton(onClick = { showReels = true }) { Text("Reels") }
                     TextButton(onClick = { refresh() }) { Text("Refresh") }
                     TextButton(onClick = { picker.launch(Uri.parse(STATUS_DOC)) }) { Text("Folder") }
                 }
